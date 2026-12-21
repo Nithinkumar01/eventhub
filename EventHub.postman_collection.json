@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "EventHub",
+    "description": "Run the requests in order. 1 creates a 3-seat event, 2 reserves 2 seats (201), 3 tries 2 more (400 overbooking), 4 cancels the reservation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api" },
+    { "key": "eventId", "value": "1" },
+    { "key": "reservationId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Create Event",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "if (pm.response.code === 201) { pm.collectionVariables.set('eventId', pm.response.json().id); }"
+        ]}
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/events/",
+        "body": { "mode": "raw", "options": { "raw": { "language": "json" } },
+          "raw": "{\n    \"title\": \"PyCon India 2025\",\n    \"venue\": \"NIMHANS Convention Centre, Bangalore\",\n    \"date\": \"2025-09-20\",\n    \"total_seats\": 3,\n    \"available_seats\": 3,\n    \"status\": \"upcoming\"\n}" }
+      }
+    },
+    {
+      "name": "2. Reserve Seats (201 Created)",
+      "event": [{
+        "listen": "test",
+        "script": { "type": "text/javascript", "exec": [
+          "if (pm.response.code === 201) { pm.collectionVariables.set('reservationId', pm.response.json().id); }"
+        ]}
+      }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/reservations/",
+        "body": { "mode": "raw", "options": { "raw": { "language": "json" } },
+          "raw": "{\n    \"event\": {{eventId}},\n    \"attendee_name\": \"Priya Sharma\",\n    \"attendee_email\": \"priya@example.com\",\n    \"seats_reserved\": 2\n}" }
+      }
+    },
+    {
+      "name": "3. Overbooking (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/reservations/",
+        "body": { "mode": "raw", "options": { "raw": { "language": "json" } },
+          "raw": "{\n    \"event\": {{eventId}},\n    \"attendee_name\": \"Rahul Verma\",\n    \"attendee_email\": \"rahul@example.com\",\n    \"seats_reserved\": 2\n}" }
+      }
+    },
+    {
+      "name": "4. Cancel Reservation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/reservations/{{reservationId}}/cancel/"
+      }
+    },
+    {
+      "name": "5. Check Event (seats restored)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/events/{{eventId}}/"
+      }
+    }
+  ]
+}
